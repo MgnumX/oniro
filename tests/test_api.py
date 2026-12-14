@@ -67,3 +67,36 @@ def test_export_json_ascendente(client):
 
 def test_export_vacio(client):
     assert client.get("/api/dreams/export").json()["dreams"] == []
+
+
+def test_buscar_suenos_por_texto(client):
+    client.post("/api/dreams", json={"text": "Soñé con un gato azul"})
+    client.post("/api/dreams", json={"text": "Soñé con una montaña"})
+    res = client.get("/api/dreams", params={"q": "gato"})
+    assert res.status_code == 200
+    items = res.json()
+    assert len(items) == 1
+    assert "gato" in items[0]["text"]
+
+
+def test_export_markdown_ascendente(client):
+    client.post("/api/dreams", json={"text": "Primer sueño"})
+    client.post("/api/dreams", json={"text": "Segundo sueño"})
+    r = client.get("/api/dreams/export", params={"format": "md"})
+    assert r.status_code == 200
+    assert "text/markdown" in r.headers["content-type"]
+    assert "oniro-suenos.md" in r.headers["content-disposition"]
+    body = r.text
+    assert "# Oniro" in body
+    assert body.index("Primer sueño") < body.index("Segundo sueño")
+
+
+def test_export_markdown_vacio(client):
+    r = client.get("/api/dreams/export", params={"format": "md"})
+    assert r.status_code == 200
+    assert "# Oniro" in r.text
+
+
+def test_export_formato_invalido(client):
+    r = client.get("/api/dreams/export", params={"format": "csv"})
+    assert r.status_code == 400

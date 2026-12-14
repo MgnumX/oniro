@@ -42,11 +42,21 @@ def get_dream(dream_id):
     return dict(row) if row else None
 
 
-def list_dreams():
+def list_dreams(q: str | None = None):
+    query = q.strip().lower() if q else ""
     with connect() as conn:
-        rows = conn.execute(
-            "SELECT * FROM dreams ORDER BY id DESC"
-        ).fetchall()
+        if query:
+            pattern = f"%{query}%"
+            rows = conn.execute(
+                "SELECT * FROM dreams "
+                "WHERE lower(text) LIKE ? OR lower(COALESCE(interpretation, '')) LIKE ? "
+                "ORDER BY id DESC",
+                (pattern, pattern),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM dreams ORDER BY id DESC"
+            ).fetchall()
     return [dict(r) for r in rows]
 
 

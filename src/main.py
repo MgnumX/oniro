@@ -2,7 +2,7 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -45,23 +45,40 @@ def reinterpret(dream_id: int):
 
 
 @app.get("/api/dreams")
-def get_dreams():
-    return db.list_dreams()
+def get_dreams(q: str | None = None):
+    return db.list_dreams(q=q)
 
 
 @app.get("/api/dreams/export")
-def export_dreams():
+def export_dreams(format: str = "json"):
     # Declarada antes de /{dream_id}: si no, FastAPI intenta parsear "export".
+    fmt = format.lower().strip()
     dreams = db.list_dreams()[::-1]  # ascendente por id
-    payload = {
-        "version": 1,
-        "exported_at": datetime.now(timezone.utc).isoformat(),
-        "dreams": dreams,
-    }
-    return JSONResponse(
-        payload,
-        headers={"Content-Disposition": 'attachment; filename="oniro-suenos.json"'},
-    )
+    if fmt == "json":
+        payload = {
+            "version": 1,
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "dreams": dreams,
+        }
+        return JSONResponse(
+            payload,
+            headers={"Content-Disposition": 'attachment; filename="oniro-suenos.json"'},
+        )
+    if fmt == "md":
+        lines = ["# Oniro — Diario de sueños", ""]
+        for d in dreams:
+            lines.append(f"## #{d['id']} — {d['created_at']}")
+            lines.append("")
+            lines.append(d["text"])
+            lines.append("")
+            lines.append(d["interpretation"] or "_Sin interpretación_")
+            lines.append("")
+        return PlainTextResponse(
+            "\n".join(lines),
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="oniro-suenos.md"'},
+        )
+    raise HTTPException(400, "Formato no soportado (usa json o md)")
 
 
 @app.get("/api/dreams/{dream_id}")
