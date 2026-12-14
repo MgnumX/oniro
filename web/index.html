@@ -7,14 +7,11 @@
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3edde">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>oniro · intérprete de sueños</title>
+  <title>oniro · diario e intérprete de sueños</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=6">
+  <link rel="stylesheet" href="/styles.css?v=9">
 </head>
 <body>
   <div class="sky" aria-hidden="true"></div>
@@ -29,29 +26,88 @@
             <stop offset="100%" stop-color="#c99a45"/>
           </radialGradient>
         </defs>
-        <path d="M43 4a28 28 0 1 0 0 56 22.5 22.5 0 0 1 0-56Z" fill="url(#moon-g)"/>
+        <path d="M43 4a28 28 0 1 0 0 56 22.5 22.5 0 0 1 0-56Z" fill="#e6c47e"/>
         <circle cx="38" cy="20" r="3" fill="#8a6a2f" opacity="0.28"/>
         <circle cx="46" cy="38" r="4.5" fill="#8a6a2f" opacity="0.2"/>
       </svg>
       <h1>oniro</h1>
       <p class="tagline">Cuéntame lo que soñaste, te lo leo</p>
+      <div class="health-pill" id="healthPill">Conectando…</div>
     </header>
 
     <section class="panel compose">
       <label class="cap" for="input">El sueño de esta noche</label>
       <textarea id="input" rows="4" maxlength="4000"
         placeholder="Anoche soñé con…"></textarea>
-      <button id="send" disabled>Interpretar</button>
+
+      <div class="compose-meta">
+        <div class="mood-chips" id="moodChips" role="group" aria-label="Estado de ánimo">
+          <button type="button" class="chip" data-mood="calma">Calma</button>
+          <button type="button" class="chip" data-mood="asombro">Asombro</button>
+          <button type="button" class="chip" data-mood="inquietud">Inquietud</button>
+          <button type="button" class="chip" data-mood="nostalgia">Nostalgia</button>
+          <button type="button" class="chip" data-mood="misterio">Misterio</button>
+        </div>
+
+        <div class="compose-controls">
+          <button type="button" class="chip chip-lucid" id="lucidToggle" aria-pressed="false">✦ Lúcido</button>
+          <label class="lens-wrap">
+            <span>Lectura</span>
+            <select id="lensSelect" aria-label="Tipo de lectura">
+              <option value="simbolica">Simbólica</option>
+              <option value="poetica">Poética</option>
+              <option value="analitica">Analítica</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="compose-actions">
+        <button id="send" disabled>Interpretar</button>
+        <span class="char-hint" id="charHint">Ctrl+Enter para enviar</span>
+      </div>
       <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel atlas hidden" id="insightsPanel" aria-label="Atlas de símbolos y patrones">
+      <div class="atlas-stats">
+        <div class="atlas-stat"><strong id="statTotal">0</strong><span>sueños</span></div>
+        <div class="atlas-stat"><strong id="statLucid">0</strong><span>lúcidos</span></div>
+        <div class="atlas-stat"><strong id="statStreak">0</strong><span>días racha</span></div>
+      </div>
+      <div class="atlas-tags" id="topTags" aria-label="Símbolos recurrentes"></div>
+    </section>
+
+    <section class="toolbar" id="toolbar" aria-label="Buscar y filtrar sueños">
+      <input type="search" id="searchInput" placeholder="Buscar sueños o símbolos (/)…" aria-label="Buscar sueños">
+      <select id="moodFilter" aria-label="Filtrar por ánimo">
+        <option value="">Todos los ánimos</option>
+        <option value="calma">Calma</option>
+        <option value="asombro">Asombro</option>
+        <option value="inquietud">Inquietud</option>
+        <option value="nostalgia">Nostalgia</option>
+        <option value="misterio">Misterio</option>
+      </select>
+      <button type="button" class="chip chip-active-tag hidden" id="activeTagPill"></button>
     </section>
 
     <section id="list" class="list" aria-label="Sueños guardados"></section>
 
-    <footer class="foot">oniro · tus sueños viven solo en este equipo · <a href="/api/dreams/export" download="oniro-suenos.json">exportar</a></footer>
+    <footer class="foot">
+      oniro · tus sueños viven solo en este equipo ·
+      <a href="/api/dreams/export?format=json" download="oniro-suenos.json">exportar JSON</a> ·
+      <a href="/api/dreams/export?format=md" download="oniro-suenos.md">exportar Markdown</a> ·
+      <label class="import-link">importar JSON<input type="file" id="importInput" accept=".json,application/json" hidden></label>
+    </footer>
   </main>
+
+  <div class="toast hidden" id="undoToast" role="status" aria-live="polite">
+    <span id="undoMsg">Sueño borrado.</span>
+    <button type="button" id="undoBtn">Deshacer</button>
+  </div>
 
   <script src="/vendor/motion.js"></script>
   <script src="/physics.js?v=5"></script>
-  <script src="/app.js?v=6"></script>
+  <script src="/app.js?v=9"></script>
 </body>
 </html>

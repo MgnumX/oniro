@@ -1,0 +1,15 @@
+services:
+  oniro:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      ONIRO_DB: /data/oniro.db
+      ONIRO_DEMO: ${ONIRO_DEMO:-1}
+      ONIRO_LLM_BASE: ${ONIRO_LLM_BASE:-http://host.docker.internal:11434}
+      ONIRO_MODEL: ${ONIRO_MODEL:-llama3.2}
+    volumes:
+      - oniro_data:/data
+
+volumes:
+  oniro_data:

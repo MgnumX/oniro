@@ -1,8 +1,8 @@
-const CACHE = "oniro-v8";
+const CACHE = "oniro-v9";
 const SHELL = [
   "/",
-  "/styles.css?v=6",
-  "/app.js?v=6",
+  "/styles.css?v=9",
+  "/app.js?v=9",
   "/physics.js?v=5",
   "/vendor/motion.js",
   "/manifest.json",
@@ -23,7 +23,6 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
-  // /api son datos vivos: si se cachean, la lista de sueños queda vieja.
   if (url.pathname.startsWith("/api/")) return;
   e.respondWith(
     caches.match(e.request).then(

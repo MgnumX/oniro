@@ -1,55 +1,79 @@
 # oniro
 
-[![Tests](https://github.com/MgnumX/oniro/actions/workflows/tests.yml/badge.svg)](https://github.com/MgnumX/oniro/actions/workflows/tests.yml)
+Local-first Spanish dream journal built with **FastAPI**, **SQLite**, and a **zero-CDN Progressive Web App**. Streams interpretations word-by-word via Server-Sent Events (SSE) from **Ollama** or any OpenAI-compatible endpoint, tracks recurring dream symbols in a local **Dream Atlas**, and includes a built-in `ONIRO_DEMO=1` mode so you can try it without an LLM.
 
-Diario web de sueños con API FastAPI, almacenamiento local SQLite e interpretación en español mediante un endpoint LLM compatible con OpenAI. Incluye una interfaz PWA.
+[![Tests](https://github.com/MgnumX/oniro/actions/workflows/tests.yml/badge.svg)](https://github.com/MgnumX/oniro/actions/workflows/tests.yml)
 
 **Case study:** [mgnumx.github.io/work/oniro](https://mgnumx.github.io/work/oniro/)
 
-Los sueños quedan en un archivo SQLite local: no hay cuentas ni servidor externo. La interpretación es opcional; sin un LLM configurado, la app guarda y muestra los sueños igual. A diferencia de un diario en la nube, tú eliges el modelo y el dato no sale de tu máquina.
+![oniro nocturnal UI showing composer, mood chips, Dream Atlas symbol tags, and local demo mode](assets/preview-desktop.png)
 
-## Stack
+## Why oniro
 
-Python 3.11+, FastAPI, Uvicorn, SQLite y JavaScript sin framework. Motion va vendorizado en `web/vendor/`, así que la interfaz no depende de un CDN para animarse. Las tipografías se cargan de Google Fonts y caen a fuentes del sistema sin red; el service worker cachea el shell para uso sin conexión y nunca cachea `/api`, para no mostrar sueños viejos.
+Cloud AI journals send private notes to third-party servers and drop entries when inference times out. `oniro` writes every dream to local SQLite before contacting the model, streams the reading live over SSE, and keeps your session free of external browser requests (zero Google Fonts, zero analytics, zero CDNs).
 
-## Ejecutar
+## Key capabilities
 
-Requiere `uv` y Python 3.11+. Para interpretar sueños necesitas un servidor compatible con OpenAI; por defecto apunta a Ollama en `http://localhost:11434` con el modelo `llama3.2`. Sin ese servidor la app arranca y guarda sueños, pero la interpretación falla.
+- **Save-first SSE streaming:** `POST /api/dreams/stream` persists the dream first, streams chunks live, and falls back cleanly if the model is offline.
+- **Dream Atlas & search:** Extracts recurring motifs (`#agua`, `#puerta`, `#vuelo`, `#espejo`), tracks dream streaks and lucid entries, and filters by text (`/`), mood, or symbol tag.
+- **Three Spanish reading lenses:** Switch between `Simbólica`, `Poética`, and `Analítica`, each with explicit non-diagnostic guardrails.
+- **Full data ownership:** Edit inline (`PATCH`), undo deletions, export to **JSON** or **Markdown**, and restore JSON backups.
+- **Instant demo mode (`ONIRO_DEMO=1`):** Try the complete UI, streaming, and Pattern Atlas locally without installing Ollama.
+
+## Quick start
+
+### Option A: Instant local demo (no LLM needed)
+
+Requires Python 3.11+ and [`uv`](https://docs.astral.sh/uv/):
+
+```bash
+uv sync --dev
+ONIRO_DEMO=1 uv run oniro
+```
+
+Open `http://127.0.0.1:8000` and click **Cargar 4 sueños de ejemplo**.
+
+### Option B: With local Ollama or OpenAI-compatible endpoint
 
 ```bash
 uv sync --dev
 uv run uvicorn src.main:app --reload
 ```
 
-Abre `http://127.0.0.1:8000`. Config opcional: `ONIRO_LLM_BASE`, `ONIRO_MODEL`, `ONIRO_API_KEY` y `ONIRO_DB`. La base predeterminada es `oniro.db`; queda local y está excluida de Git.
+Optional environment variables: `ONIRO_LLM_BASE` (default `http://localhost:11434`), `ONIRO_MODEL` (default `llama3.2`), `ONIRO_API_KEY`, `ONIRO_DB` (default `oniro.db`), and `ONIRO_DEMO=1`.
 
-La API expone `POST /api/dreams`, `GET /api/dreams` (acepta `?q=` para buscar), `GET /api/dreams/export` (`?format=json` por defecto o `?format=md`), `GET /api/dreams/{id}`, `POST /api/dreams/{id}/interpret` y `DELETE /api/dreams/{id}`. La interfaz web usa esos mismos endpoints. `GET /api/dreams/export` descarga todos los sueños en JSON o Markdown; el enlace está en el pie de la página.
-
-## Ejemplo de salida
-
-Fragmento real de la respuesta determinista del test (LLM simulada, sueño sintético):
-
-```text
-**Símbolos**
-- reflejo del texto
-
-**Mensaje**
-Calma. (Soñé)
-```
-
-Con un modelo real, la interpretación depende de su respuesta.
-
-## Estado
-
-MVP funcional: crear, listar, interpretar, exportar y borrar sueños, PWA con caché offline y tests de API con el LLM simulado. No tiene autenticación ni soporte multiusuario; está pensado para uso local.
-
-## Tests
+### Option C: Docker Compose
 
 ```bash
-uv run pytest -q
-node --test tests/web-physics.test.js
+docker compose up --build
 ```
 
-## Licencia
+## API surface
 
-MIT — ver [LICENSE](LICENSE).
+| Method & path | Purpose |
+| --- | --- |
+| `POST /api/dreams/stream` | Save-first create + live SSE interpretation |
+| `POST /api/dreams` | Save-first create (JSON response) |
+| `GET /api/dreams` | List/filter dreams (`?q=`, `?tag=`, `?mood=`, `?lucid=`) |
+| `PATCH /api/dreams/{id}` | Edit text, mood, lucid flag, or tags |
+| `POST /api/dreams/{id}/interpret/stream` | Reinterpret via SSE with selected lens |
+| `GET /api/insights` | Recurring symbols, mood counts, and streak |
+| `GET /api/dreams/export?format=json\|md` | Download full journal as JSON or Markdown |
+| `POST /api/dreams/import` | Restore exported JSON backup |
+| `GET /api/health` | Check local LLM or demo mode status |
+
+## Run tests
+
+```bash
+uv run pytest -v                                  # 19 backend & SSE tests
+node --test tests/web-physics.test.js             # 3 swipe-physics unit tests
+uv run --with playwright python tests/verify_browser.py
+```
+
+## Status & limits
+
+Active `v2.0.0`. Single-user local architecture without authentication or multi-tenant isolation; `ONIRO_DEMO=1` generates deterministic sample readings labeled as demo mode, not LLM output.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
